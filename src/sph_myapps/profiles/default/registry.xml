@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<registry>
+  <record name="sph_myapps.default_app_uids">
+    <field type="plone.registry.field.Text">
+      <title>Default My Apps selection</title>
+      <description>
+        JSON array of App UIDs shown to users without personal preferences.
+      </description>
+      <default>[]</default>
+    </field>
+    <value>[]</value>
+  </record>
+</registry>

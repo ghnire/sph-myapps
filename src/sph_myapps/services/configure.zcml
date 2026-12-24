@@ -1,0 +1,26 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    xmlns:plone="http://namespaces.plone.org/plone">
+
+  <plone:service
+      method="GET"
+      factory=".preferences.MyAppsPreferencesGet"
+      for="Products.CMFCore.interfaces.ISiteRoot"
+      permission="zope2.View"
+      name="@my-apps"
+      />
+  <plone:service
+      method="PATCH"
+      factory=".preferences.MyAppsPreferencesPatch"
+      for="Products.CMFCore.interfaces.ISiteRoot"
+      permission="zope2.View"
+      name="@my-apps"
+      />
+  <plone:service
+      method="GET"
+      factory=".defaults.MyAppsDefaultsGet"
+      for="Products.CMFCore.interfaces.ISiteRoot"
+      permission="zope2.View"
+      name="@my-apps-defaults"
+      />
+</configure>

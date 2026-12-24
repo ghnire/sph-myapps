@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout SHA-256 repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          git fetch --depth=1 origin "refs/heads/${REF_NAME}"
+          git checkout --detach FETCH_HEAD
+          git remote set-url origin "https://github.com/${REPOSITORY}.git"
+          git rev-parse --show-object-format
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Check Python syntax
+        run: python -m compileall -q src/sph_myapps
+
+      - name: Build wheel
+        run: uv build --wheel
+
+      - name: Verify wheel contents
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheel = next(Path("dist").glob("sph_myapps-*.whl"))
+
+          required = {
+              "sph_myapps/configure.zcml",
+              "sph_myapps/profiles.zcml",
+              "sph_myapps/profiles/default/metadata.xml",
+              "sph_myapps/profiles/default/memberdata_properties.xml",
+              "sph_myapps/profiles/default/registry.xml",
+              "sph_myapps/services/configure.zcml",
+              "sph_myapps/services/preferences.py",
+              "sph_myapps/services/defaults.py",
+              "sph_myapps/app_catalog.py",
+          }
+
+          with ZipFile(wheel) as archive:
+              missing = required - set(archive.namelist())
+
+          if missing:
+              raise SystemExit(f"Missing wheel files: {sorted(missing)}")
+
+          print("Wheel contents verified")
+          PY
