@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Check Python syntax
+        run: python -m compileall -q src/sph_myapps
+
+      - name: Build wheel
+        run: uv build --wheel
+
+      - name: Verify wheel contents
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheel = next(Path("dist").glob("sph_myapps-*.whl"))
+
+          required = {
+              "sph_myapps/configure.zcml",
+              "sph_myapps/profiles.zcml",
+              "sph_myapps/profiles/default/metadata.xml",
+              "sph_myapps/profiles/default/memberdata_properties.xml",
+              "sph_myapps/profiles/default/registry.xml",
+              "sph_myapps/services/configure.zcml",
+              "sph_myapps/services/preferences.py",
+              "sph_myapps/services/defaults.py",
+              "sph_myapps/app_catalog.py",
+          }
+
+          with ZipFile(wheel) as archive:
+              missing = required - set(archive.namelist())
+
+          if missing:
+              raise SystemExit(f"Missing wheel files: {sorted(missing)}")
+
+          print("Wheel contents verified")
+          PY
